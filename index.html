@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>📘 منصة التمارين الدراسية</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body { font-family: Arial, sans-serif; background:#1e1e2f; color:#fff; margin:0; padding:0; }
+header { background:#2c2c44; padding:20px; text-align:center; }
+h1 { margin:0; font-size:2rem; }
+.subjects { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:15px; padding:20px;}
+.subject-box { background:#2e2e4a; padding:20px; border-radius:10px; text-align:center; cursor:pointer; transition:0.2s;}
+.subject-box:hover { background:#3b3b5c; transform:translateY(-5px);}
+.exercise-list { max-width:800px; margin:20px auto; padding:0 20px;}
+.exercise { background:#2b2b42; padding:15px; margin-bottom:10px; border-radius:8px; }
+.exercise img { max-width:100%; margin-top:10px; border-radius:5px;}
+.add-exercise { display:none; max-width:800px; margin:20px auto; background:#2b2b42; padding:20px; border-radius:10px;}
+input, textarea, button { width:100%; padding:8px; margin:5px 0; border-radius:5px; border:none; }
+button { background:#4a90e2; color:white; cursor:pointer;}
+button:hover{ background:#357ab8;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📘 منصة التمارين الدراسية</h1>
+</header>
+
+<section class="subjects" id="subjectsSection">
+  <div class="subject-box" onclick="selectSubject('الرياضيات')">الرياضيات</div>
+  <div class="subject-box" onclick="selectSubject('الفيزياء')">الفيزياء</div>
+  <div class="subject-box" onclick="selectSubject('التاريخ')">التاريخ</div>
+  <div class="subject-box" onclick="selectSubject('الجغرافيا')">الجغرافيا</div>
+  <div class="subject-box" onclick="selectSubject('التربية الإسلامية')">التربية الإسلامية</div>
+  <div class="subject-box" onclick="selectSubject('اللغة العربية')">اللغة العربية</div>
+  <div class="subject-box" onclick="selectSubject('اللغة الإنجليزية')">اللغة الإنجليزية</div>
+</section>
+
+<div class="exercise-list" id="exerciseList">
+  <h2>اختر مادة لعرض التمارين</h2>
+</div>
+
+<div class="add-exercise" id="addExerciseBox">
+  <button onclick="goBack()">⬅ العودة إلى قائمة المواد</button>
+  <input type="text" id="teacherName" placeholder="اسم الأستاذ">
+  <textarea id="exerciseText" placeholder="نص التمرين"></textarea>
+  <input type="file" id="exerciseImage">
+  <input type="password" id="teacherCode" placeholder="كود الأستاذ">
+  <button onclick="addExercise()">نشر التمرين</button>
+</div>
+
+<script>
+const SECRET_CODE = "aristote";
+let currentSubject = null;
+let exercisesDB = JSON.parse(localStorage.getItem("exercisesDB") || "[]");
+
+function selectSubject(subject) {
+  currentSubject = subject;
+  document.getElementById("subjectsSection").style.display = "none";
+  document.getElementById("addExerciseBox").style.display = "block";
+  showExercises(subject);
+}
+
+function goBack() {
+  document.getElementById("subjectsSection").style.display = "grid";
+  document.getElementById("addExerciseBox").style.display = "none";
+  document.getElementById("exerciseList").innerHTML = '<h2>اختر مادة لعرض التمارين</h2>';
+}
+
+function showExercises(subject) {
+  const container = document.getElementById("exerciseList");
+  container.innerHTML = "<h2>" + subject + "</h2>";
+  const filtered = exercisesDB.filter(ex => ex.subject === subject);
+  if(filtered.length === 0){
+    container.innerHTML += "<p>لا توجد تمارين حتى الآن.</p>";
+  } else {
+    filtered.forEach((ex, index) => {
+      const div = document.createElement("div");
+      div.className = "exercise";
+      div.innerHTML = "<div>👨‍🏫 " + ex.teacher + "</div>"
+                    + "<p>" + ex.text + "</p>"
+                    + (ex.image ? "<img src='" + ex.image + "'>" : "")
+                    + "<button onclick='deleteExercise(" + index + ")'>حذف التمرين</button>";
+      container.appendChild(div);
+    });
+  }
+}
+
+function addExercise() {
+  const teacher = document.getElementById("teacherName").value.trim();
+  const text = document.getElementById("exerciseText").value.trim();
+  const code = document.getElementById("teacherCode").value.trim();
+  const fileInput = document.getElementById("exerciseImage");
+
+  if(code !== SECRET_CODE){ alert("⚠ الكود غير صحيح!"); return; }
+  if(!teacher || !text){ alert("المرجو ملء جميع الخانات."); return; }
+
+  if(fileInput.files && fileInput.files[0]){
+    const reader = new FileReader();
+    reader.onload = function(e){
+      saveExercise(teacher, currentSubject, text, e.target.result);
+    };
+    reader.readAsDataURL(fileInput.files[0]);
+  } else {
+    saveExercise(teacher, currentSubject, text, '');
+  }
+}
+
+function saveExercise(teacher, subject, text, image) {
+  exercisesDB.push({teacher, subject, text, image});
+  localStorage.setItem("exercisesDB", JSON.stringify(exercisesDB));
+  resetInputs();
+  showExercises(subject);
+}
+
+function deleteExercise(index) {
+  const code = prompt("أدخل كود الأستاذ لحذف التمرين:");
+  if(code === SECRET_CODE){
+    exercisesDB.splice(index,1);
+    localStorage.setItem("exercisesDB", JSON.stringify(exercisesDB));
+    showExercises(currentSubject);
+    alert("✅ تم حذف التمرين.");
+  } else alert("❌ كود خاطئ!");
+}
+
+function resetInputs() {
+  document.getElementById("teacherName").value = '';
+  document.getElementById("exerciseText").value = '';
+  document.getElementById("exerciseImage").value = '';
+  document.getElementById("teacherCode").value = '';
+}
+</script>
+
+</body>
+</html>
